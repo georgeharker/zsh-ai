@@ -22,13 +22,6 @@ dependencies = [
     "llmkit[bridge,md,claude,anthropic,google]",
 ]
 
-# Legacy no-op aliases (the SDKs are base deps now) — kept so existing
-# `uv sync --extra <name>` invocations keep working.
-[project.optional-dependencies]
-claude = []
-anthropic = []
-google = []
-
 # Resolve llmkit from its git head; uv.lock pins the SHA it resolved, so
 # installs stay reproducible and `uv lock --upgrade-package llmkit && uv sync`
 # is the whole bump ritual (no submodule commit churn). Hacking on llmkit?
