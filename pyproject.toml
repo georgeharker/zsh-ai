@@ -3,12 +3,13 @@ name = "zsh-ai"
 version = "0.1.0"
 description = "OpenAI-compatible LLM integration for zsh — Python bridge"
 requires-python = ">=3.11"  # tomllib (models.py) is stdlib only from 3.11
-# The streaming bridge + markdown rendering live in the `llmkit` library,
-# vendored as a submodule under external/llmkit (see [tool.uv.sources]).
+# The streaming bridge + markdown rendering live in the `llmkit` library
+# (published as `polyllmkit`; the import name stays llmkit), vendored as a
+# submodule under external/llmkit (see [tool.uv.sources]).
 # zsh-ai keeps only the zsh-specific glue: models.py (its ConfigParser
 # subclass + the zsh serializer) and the lib/*.zsh orchestration.
 dependencies = [
-    "llmkit[bridge,md]",
+    "polyllmkit[bridge,md]",
 ]
 
 # Optional native-protocol chat backends, each lazily imported by llmkit so
@@ -21,14 +22,15 @@ dependencies = [
 # All three are chat-only (no FIM); point a provider's endpoint at a gateway
 # (e.g. OpenCode Zen) to route a native protocol through it.
 [project.optional-dependencies]
-claude = ["llmkit[claude]"]
-anthropic = ["llmkit[anthropic]"]
-google = ["llmkit[google]"]
+claude = ["polyllmkit[claude]"]
+anthropic = ["polyllmkit[anthropic]"]
+google = ["polyllmkit[google]"]
 
-# Resolve llmkit from the vendored submodule, installed editable so edits
-# in external/llmkit take effect without a reinstall.
+# Resolve polyllmkit from the vendored submodule, installed editable so edits
+# in external/llmkit take effect without a reinstall. (Distribution name is
+# `polyllmkit`; submodule content imports as `llmkit`.)
 [tool.uv.sources]
-llmkit = { path = "external/llmkit", editable = true }
+polyllmkit = { path = "external/llmkit", editable = true }
 
 # `uv sync` installs this package (editable) into .venv/ along with
 # openai. We do NOT declare a [project.scripts] entry — the auto-
