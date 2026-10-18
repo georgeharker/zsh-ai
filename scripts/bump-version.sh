@@ -50,6 +50,14 @@ read_lines() { # $1 = array name
   while IFS= read -r __line; do eval "$__arr+=(\"\$__line\")"; done
 }
 
+# ---- llmkit dep name --------------------------------------------------------
+# The upstream dist was renamed llmkit -> polyllmkit (it still IMPORTS as
+# llmkit). Read the dep name from the manifest instead of hardcoding it, so
+# the ritual keeps working across the rename and any future re-spelling.
+read_lines _deps < <(sed -nE 's/^[[:space:]]*"(llmkit|polyllmkit)(\[[^]]*\])?".*$/\1/p' "$ROOT/pyproject.toml")
+DEP="${_deps[0]:-}"
+[ -n "$DEP" ] || die "no llmkit/polyllmkit dependency found in pyproject.toml"
+
 # ---- locate manifests -------------------------------------------------------
 MANIFESTS=()   # every file that gets the new version
 read_lines _py < <(find "$ROOT" -maxdepth 1 -name pyproject.toml \
@@ -157,7 +165,8 @@ esac
 TAG="v$new"
 
 echo "manifest:   ${MANIFESTS[0]#"$ROOT"/}  (cur $cur)"
-echo "llmkit dep  : $(grep -A1 '^name = "llmkit"$' "$ROOT/uv.lock" | grep version | sed -E 's/.*"([^"]+)".*/\1/') -> (latest)"
+lock_dep_ver() { grep -A1 "^name = \"$DEP\"\$" "$ROOT/uv.lock" | grep '^version' | sed -E 's/.*"([^"]+)".*/\1/'; }
+echo "$DEP dep : $(lock_dep_ver) -> (latest)"
 echo "new version : $new   (tag $TAG)"
 
 if [ "$new" = "$cur" ]; then die "new version $new equals current version; nothing to bump"; fi
@@ -188,8 +197,8 @@ if [ "$do_tag" = 1 ] && git -C "$ROOT" rev-parse -q --verify "refs/tags/$TAG" >/
 fi
 
 if [ "$do_upgrade" = 1 ]; then
-  ( cd "$ROOT" && uv lock --upgrade-package llmkit && uv sync )
-  echo "  llmkit dep -> $(grep -A1 '^name = "llmkit"$' "$ROOT/uv.lock" | grep version | sed -E 's/.*"([^"]+)".*/\1/') (git $(git -C "$ROOT" submodule status external/llmkit 2>/dev/null | sed 's/^.\([0-9a-f]*\) .*/\1/' | head -c 7 || true))"
+  ( cd "$ROOT" && uv lock --upgrade-package "$DEP" && uv sync )
+  echo "  $DEP dep -> $(lock_dep_ver)"
 fi
 
 write_ver "${MANIFESTS[0]}" "$new"
