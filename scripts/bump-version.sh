@@ -207,7 +207,9 @@ sync_uv_lock "${MANIFESTS[0]}" "$new"
 
 [ "$do_commit" = 0 ] && { echo "files updated; skipped commit (--no-commit)"; exit 0; }
 
-git -C "$ROOT" add "${MANIFESTS[@]}" "$ROOT/uv.lock"
+git_files=("${MANIFESTS[@]}")
+  git -C "$ROOT" ls-files --error-unmatch "$ROOT/uv.lock" >/dev/null 2>&1 && git_files+=("$ROOT/uv.lock")
+  git -C "$ROOT" add "${git_files[@]}"
 git -C "$ROOT" commit -m "release: $TAG — bump llmkit + lockstep version"
 echo "committed."
 
