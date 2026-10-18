@@ -31,7 +31,7 @@ dependencies = [
 # `uv pip install -e ./external/llmkit` overlays the editable submodule copy;
 # the next `uv sync` restores the locked git version.
 [tool.uv.sources]
-polyllmkit = { git = "https://github.com/georgeharker/llmkit" }
+polyllmkit = { git = "https://github.com/georgeharker/llmkit", branch = "main" }
 
 # `uv sync` installs this package (editable) into .venv/ along with
 # openai. We do NOT declare a [project.scripts] entry — the auto-
