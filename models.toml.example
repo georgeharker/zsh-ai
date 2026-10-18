@@ -54,7 +54,8 @@ api_key_env = "OPENAI_API_KEY"    # name of the env var holding the key
 # adapter = "claude_code" routes chat/question through the Claude Agent SDK
 # instead of an HTTP endpoint — it reuses the `claude` CLI's auth (your
 # subscription login or ANTHROPIC_API_KEY), so no endpoint/api_key here. Needs
-# the SDK + CLI: `uv sync --extra claude` and the `claude` command on PATH.
+# the SDK + CLI: `uv sync` (the SDK installs by default) and the `claude`
+# command on PATH.
 # Chat-only — FIM (^Xi) must stay on an openai-compatible provider.
 [providers.claude]
 adapter = "claude_code"

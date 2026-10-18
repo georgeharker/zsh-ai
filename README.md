@@ -36,7 +36,7 @@ already brought up.
 ```zsh
 # In the plugin directory, once:
 cd /path/to/zsh-ai
-git submodule update --init      # fetch the vendored llmkit library
+git submodule update --init --recursive   # fetch the vendored llmkit library
 uv sync
 ```
 
@@ -44,7 +44,7 @@ uv sync
 renderer (the `llmkit` library, vendored under `external/llmkit`). The
 plugin invokes them directly via thin shims under `bin/` — no PYTHONPATH
 dance, no venv activation. If you cloned without submodules, run the
-`git submodule update --init` above (or clone with
+`git submodule update --init --recursive` above (or clone with
 `--recurse-submodules`) before `uv sync`.
 
 ```zsh
@@ -296,10 +296,10 @@ login or `ANTHROPIC_API_KEY`), so there's no endpoint or API key to
 configure. It runs as a plain single-turn chat (all tools disabled; no file
 or shell access).
 
-Two prerequisites, both optional for everyone else:
+Two prerequisites:
 
 ```zsh
-uv sync --extra claude     # install the SDK into the plugin venv
+uv sync                   # the SDK installs by default (via llmkit's extras)
 # and the `claude` CLI must be on PATH (you likely already have it)
 ```
 
