@@ -1,6 +1,6 @@
 [project]
 name = "zsh-ai"
-version = "0.1.0"
+version = "0.1.1"
 description = "OpenAI-compatible LLM integration for zsh — Python bridge"
 requires-python = ">=3.11"  # tomllib (models.py) is stdlib only from 3.11
 # The streaming bridge + markdown rendering live in the `llmkit` library,
