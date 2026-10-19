@@ -4,11 +4,12 @@ version = "0.1.1"
 description = "OpenAI-compatible LLM integration for zsh — Python bridge"
 requires-python = ">=3.11"  # tomllib (models.py) is stdlib only from 3.11
 # The streaming bridge + markdown rendering live in the `llmkit` library,
-# resolved from its git HEAD (see [tool.uv.sources]) — the same head every
-# consumer (cribsheet, this) floats on, so per-repo pins can't drift. The dist
-# was renamed to `polyllmkit` (imports as `llmkit` either way); the
-# external/llmkit submodule remains as a READING copy (in-tree xref) and the
-# editable dev source. zsh-ai keeps only the zsh-specific glue: models.py
+# published on PyPI as `polyllmkit` (imports as `llmkit` either way — the
+# bare `llmkit` PyPI slot stays open for name-collision reasons). Versioned
+# like any other dep; cribsheet, the other consumer, does the same, so
+# resolution can't drift between them. The external/llmkit submodule is a
+# READING copy (in-tree xref) and the editable dev source. zsh-ai keeps only
+# the zsh-specific glue: models.py
 # (its ConfigParser subclass + the zsh serializer) and lib/*.zsh orchestration.
 # The native-protocol chat backends (SDKs) install by DEFAULT — switching
 # provider in models.toml must never require a reinstall. Each is still
@@ -20,18 +21,15 @@ requires-python = ">=3.11"  # tomllib (models.py) is stdlib only from 3.11
 # All three are chat-only (no FIM); point a provider's endpoint at a gateway
 # (e.g. OpenCode Zen) to route a native protocol through it.
 dependencies = [
-    "polyllmkit[bridge,md,claude,anthropic,google]",
+    # >=0.1.1: adapters raise catchable ImportError, never SystemExit
+    "polyllmkit[bridge,md,claude,anthropic,google]>=0.1.1",
 ]
 
-# Resolve polyllmkit from its git head — its dist name, it imports as
-# `llmkit`; uv.lock pins the SHA it resolved, so installs stay reproducible
-# and `uv lock --upgrade-package polyllmkit && uv sync` is the whole bump
-# ritual (scripts/bump-version.sh runs exactly that; no submodule commit
-# churn). Hacking on llmkit?
-# `uv pip install -e ./external/llmkit` overlays the editable submodule copy;
-# the next `uv sync` restores the locked git version.
-[tool.uv.sources]
-polyllmkit = { git = "https://github.com/georgeharker/llmkit", branch = "main" }
+# Bumping the dep is the usual `uv lock --upgrade-package polyllmkit && uv
+# sync` dance (scripts/bump-version.sh runs exactly that) — no submodule
+# commit churn. Hacking on llmkit?
+# `uv pip install -e ./external/llmkit` overlays the editable submodule copy
+# for the session; the next `uv sync` restores the locked PyPI version.
 
 # `uv sync` installs this package (editable) into .venv/ along with
 # openai. We do NOT declare a [project.scripts] entry — the auto-

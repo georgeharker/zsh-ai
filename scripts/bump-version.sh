@@ -3,8 +3,8 @@
 # Bump zsh-ai's version AND its llmkit dependency, commit, and tag — same
 # ritual as crib-sheet's / llmkit's scripts/bump-version.sh, with this repo's
 # extra wrinkle: a release here is usually driven by an upstream llmkit fix,
-# so "bump" first upgrades the pinned llmkit git dep, then moves the repo's
-# own version in lockstep:
+# so "bump" first upgrades the pinned polyllmkit dep (from PyPI — the dist
+# name; it imports as llmkit), then moves the repo's own version in lockstep:
 #   - uv lock --upgrade-package llmkit   (the dep pin moves to llmkit's latest)
 #   - uv sync                            (the venv matches the new lock)
 #   - pyproject.toml  (version = "X.Y.Z")
@@ -32,8 +32,8 @@
 # Pushing is left to you: git push && git push origin vX.Y.Z
 #
 # The external/llmkit submodule is deliberately NOT bumped here — it is only a
-# reading copy (see pyproject.toml); the venv resolves llmkit from the git pin
-# in the lockfile.
+# reading/dev copy (see pyproject.toml); the venv resolves polyllmkit from
+# PyPI, as locked in uv.lock.
 
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

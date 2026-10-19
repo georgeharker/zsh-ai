@@ -494,9 +494,10 @@ For one-off debugging of the HTTP request:
   only thing that speaks HTTP. The zsh side spawns it as a subprocess
   and pipes content / thinking / status through fifos.
 - **Layout**: the streaming bridge and markdown renderer live in the
-  [`llmkit`](https://github.com/georgeharker/llmkit) library, vendored as a
-  git submodule under `external/llmkit` and installed editable via
-  `[tool.uv.sources]`. Each piece has a thin bin/ shim:
+  [`polyllmkit`](https://github.com/georgeharker/llmkit) library (imports as
+  `llmkit`), installed into .venv by `uv sync` from PyPI. The
+  `external/llmkit` git submodule is only a reading/dev copy, not an
+  install source. Each piece has a thin bin/ shim:
   - `llmkit.bridge` — bridge (chat, complete, sinks, stream, status
     events) → `bin/zsh-ai-llm`
   - `llmkit.md.render` — incremental markdown renderer → `bin/mdrender`
