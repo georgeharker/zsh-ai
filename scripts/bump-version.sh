@@ -54,7 +54,13 @@ read_lines() { # $1 = array name
 # The upstream dist was renamed llmkit -> polyllmkit (it still IMPORTS as
 # llmkit). Read the dep name from the manifest instead of hardcoding it, so
 # the ritual keeps working across the rename and any future re-spelling.
-read_lines _deps < <(sed -nE 's/^[[:space:]]*"(llmkit|polyllmkit)(\[[^]]*\])?".*$/\1/p' "$ROOT/pyproject.toml")
+#
+# macOS's BSD sed, in -E mode, silently fails to match an anchored starred
+# bracket class (^[[:space:]]*) followed by an optional group used with a
+# backreference — the obvious one-liner extracts nothing. Capturing the
+# leading whitespace into its own group and matching a plain [^"]* class
+# afterwards sidesteps it and works on both GNU and BSD sed.
+read_lines _deps < <(sed -nE 's/^( )*"(llmkit|polyllmkit)(\[[^]]*\])?([^"]*).*/\2/p' "$ROOT/pyproject.toml")
 DEP="${_deps[0]:-}"
 [ -n "$DEP" ] || die "no llmkit/polyllmkit dependency found in pyproject.toml"
 
