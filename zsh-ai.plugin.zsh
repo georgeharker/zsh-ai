@@ -28,6 +28,7 @@ typeset -g _ZSH_AI_DIR="${${(%):-%x}:A:h}"
 # just define functions.
 # shuck: disable=C003   # `$_ZSH_AI_DIR` is resolved at runtime; static analysis can't follow
 source "$_ZSH_AI_DIR/lib/config.zsh"
+_zsh_ai_export_python   # `zstyle ':zsh-ai:*' python` → $ZSH_AI_PYTHON for bin/*
 # shuck: disable=C003
 source "$_ZSH_AI_DIR/lib/llm.zsh"
 # shuck: disable=C003

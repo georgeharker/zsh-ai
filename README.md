@@ -52,6 +52,20 @@ dance, no venv activation. If you cloned without submodules, run the
 source /path/to/zsh-ai/zsh-ai.plugin.zsh
 ```
 
+**Using your own Python environment instead.** If you'd rather manage the
+environment yourself (a shared `~/.venv`, say), install `polyllmkit` into it
+and point the plugin at it, before sourcing; `uv sync` in the plugin is then
+unnecessary:
+
+```zsh
+pip install 'polyllmkit[bridge,md,claude,anthropic,google]'   # into that env
+zstyle ':zsh-ai:*' python ~/.venv        # a venv dir, or its bin/python
+```
+
+The plugin exports this as `$ZSH_AI_PYTHON`, which the `bin/` shims read
+(set that variable directly to use the shims outside a configured shell).
+Unset, they run the plugin's own `.venv/bin/python`.
+
 Optional, for the one-shot CLI launcher:
 
 ```zsh

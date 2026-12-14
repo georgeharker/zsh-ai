@@ -8,4 +8,8 @@
 #
 # Setup: `uv sync` in the plugin directory.
 
-exec "${0:A:h:h}/.venv/bin/python" -m llmkit.md.render "$@"
+# Interpreter: $ZSH_AI_PYTHON (from `zstyle ':zsh-ai:*' python`) or the
+# plugin .venv — see lib/pyexec.zsh.
+# shuck: disable=C003   # path resolved at runtime
+source "${0:A:h:h}/lib/pyexec.zsh"
+_zsh_ai_pyexec "${0:A:h:h}" llmkit.md.render "$@"
