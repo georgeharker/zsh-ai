@@ -21,8 +21,11 @@ requires-python = ">=3.11"  # tomllib (models.py) is stdlib only from 3.11
 # All three are chat-only (no FIM); point a provider's endpoint at a gateway
 # (e.g. OpenCode Zen) to route a native protocol through it.
 dependencies = [
-    # >=0.1.1: adapters raise catchable ImportError, never SystemExit
-    "polyllmkit[bridge,md,claude,anthropic,google]>=0.1.1",
+    # >=0.2.6: phase status events (thinking/content) + thinking sink closed
+    # when the answer starts, mdview ^C = exit 130 (lib/bridge_wait.zsh), and
+    # the claude_code display:"summarized" fix (0.1.2) without which current
+    # Claude models stream no thinking at all
+    "polyllmkit[bridge,md,claude,anthropic,google]>=0.2.6",
 ]
 
 # Bumping the dep is the usual `uv lock --upgrade-package polyllmkit && uv
