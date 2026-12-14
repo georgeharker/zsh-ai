@@ -66,7 +66,9 @@ _zsh_ai_scratch_question_stream() {
         bridge_fifo=$(mktemp -u "$_ZSH_AI_TMPDIR/bridge_fifo.XXXXXX"); mkfifo "$bridge_fifo"
         viewer_fifo=$(mktemp -u "$_ZSH_AI_TMPDIR/viewer_fifo.XXXXXX"); mkfifo "$viewer_fifo"
         thinking_log=$(mktemp "$_ZSH_AI_TMPDIR/thinking_log.XXXXXX")
-        ( tee "$thinking_log" < "$bridge_fifo" > "$viewer_fifo" ) &
+        # SIGPIPE ignored so closing the viewer early can't kill the
+        # drainer (see kick_off).
+        ( trap '' PIPE; tee "$thinking_log" < "$bridge_fifo" > "$viewer_fifo" 2>/dev/null ) &
         drainer_pid=$!
     fi
 
@@ -98,33 +100,14 @@ _zsh_ai_scratch_question_stream() {
     ( "$bridge" "${bridge_args[@]}" 2>"$bridge_err" ) &
     local bridge_pid=$!
 
-    # Spinner (stderr + CR overstrike) until 'streaming' or terminal
-    # event. Out of ZLE here so we can't use zle -M like kick_off does.
-    local -a spin_frames=("⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏")
-    local spin_i=0 line="" got_streaming=0
-    print -nu2 -- "${spin_frames[1]} thinking…"
-    while :; do
-        if IFS= read -t 0.1 -u $sfd line 2>/dev/null; then
-            case "$line" in
-                streaming)  got_streaming=1; break ;;
-                complete|error|interrupted) break ;;
-                *) ;;
-            esac
-        fi
-        if ! kill -0 $bridge_pid 2>/dev/null; then
-            break
-        fi
-        spin_i=$(( (spin_i + 1) % 10 ))
-        # \r + write next frame + clear-to-EOL so a longer previous
-        # frame doesn't leave stale chars behind.
-        print -nu2 -- $'\r'"${spin_frames[spin_i + 1]} thinking…"$'\e[K'
-    done
-    # Clear the spinner line cleanly.
-    print -nu2 -- $'\r\e[K'
+    # Spinner (stderr + CR overstrike — we're out of ZLE's display here)
+    # until we know whether there's thinking to show; see kick_off.
+    _zsh_ai_bridge_await_phase $sfd $bridge_pid tty "thinking"
+    local phase="$REPLY"
+    local fifo_reader_pid=0
+    local viewer_cancelled=0
 
-    local viewer_shown=0
-    if (( show_thinking && got_streaming )); then
-        viewer_shown=1
+    if (( show_thinking )) && [[ "$phase" == thinking ]]; then
         local -a viewer_args theme_cmd
         _zsh_ai_scratch_viewer_args viewer_args
         _zsh_ai_view_theme_cmd theme_cmd
@@ -132,25 +115,33 @@ _zsh_ai_scratch_question_stream() {
             "${viewer_args[@]}" \
             --title "thinking" --subtitle "question" \
             </dev/tty >/dev/tty
+        # 130 = ^C in the viewer: cancel. (q / Esc exit 0: just dismiss.)
+        (( $? == 130 )) && viewer_cancelled=1
+        _zsh_ai_viewer_fifo_unwedge "$viewer_fifo" $drainer_pid
+        fifo_reader_pid=$REPLY
     elif (( drainer_pid > 0 )); then
         # No viewer → drainer blocked on viewer_fifo write open. Kill
         # it so `wait` below doesn't hang.
         kill $drainer_pid 2>/dev/null
     fi
 
-    # Same user-abort handling as kick_off — gated on the viewer having
-    # actually been shown. Without a viewer we broke on a terminal status
-    # event (e.g. an error-before-streaming 503); the bridge is already
-    # exiting, so a `kill -0` race would misread as an abort and swallow
-    # its error. Just `wait` and let the rc != 0 branch below surface it.
+    # Closing the viewer is not cancelling — keep waiting for the answer;
+    # only ^C (in the viewer or at the spinner) aborts; Esc / q just
+    # dismiss. `done` (bridge already finished or failed, e.g. a 503
+    # before any chunk) goes straight to `wait` so the rc != 0 branch
+    # below can surface its error.
     local user_aborted=0
-    if (( viewer_shown )) && kill -0 $bridge_pid 2>/dev/null; then
+    if (( viewer_cancelled )) && kill -0 $bridge_pid 2>/dev/null; then
         user_aborted=1
         kill $bridge_pid 2>/dev/null
+    elif [[ "$phase" != done ]]; then
+        _zsh_ai_bridge_await_exit $sfd $bridge_pid tty "answering" \
+            || user_aborted=1
     fi
     wait $bridge_pid
     local bridge_rc=$?
     (( drainer_pid > 0 )) && wait $drainer_pid
+    (( fifo_reader_pid > 0 )) && kill $fifo_reader_pid 2>/dev/null
     exec {sfd}<&-
     rm -f "$bridge_fifo" "$viewer_fifo" "$thinking_log" "$status_fifo"
 

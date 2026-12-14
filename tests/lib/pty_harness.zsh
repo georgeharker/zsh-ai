@@ -175,6 +175,11 @@ pty_spawn() {
         ZSH_AI_TEST_EXIT="${ZSH_AI_TEST_EXIT:-}" \
         ZSH_AI_TEST_STDERR="${ZSH_AI_TEST_STDERR:-}" \
         ZSH_AI_TEST_VIEW_DELAY="${ZSH_AI_TEST_VIEW_DELAY:-}" \
+        ZSH_AI_TEST_NO_STREAMING="${ZSH_AI_TEST_NO_STREAMING:-}" \
+        ZSH_AI_TEST_PHASES="${ZSH_AI_TEST_PHASES:-}" \
+        ZSH_AI_TEST_VIEW_LOG="${ZSH_AI_TEST_VIEW_LOG:-}" \
+        ZSH_AI_TEST_VIEW_QUIT_EARLY="${ZSH_AI_TEST_VIEW_QUIT_EARLY:-}" \
+        ZSH_AI_TEST_VIEW_RC="${ZSH_AI_TEST_VIEW_RC:-}" \
         zsh --no-globalrcs -i
 
     local marker=${_pty_markers[$name]}

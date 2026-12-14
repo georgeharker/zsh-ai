@@ -206,13 +206,17 @@ _zsh_ai_scratch_kick_off() {
             rm -f "$bridge_fifo" "$viewer_fifo"; return 1; }
         # `&` (NOT `&!`) so we can wait on the PID — `&!` disowns the
         # job and `wait` reports "pid is not a child of this shell".
-        ( tee "$thinking_log" < "$bridge_fifo" > "$viewer_fifo" ) &
+        # SIGPIPE ignored: when the viewer is closed early tee just loses
+        # that output (its "Broken pipe" warning discarded) and keeps the
+        # log complete for ^Xv, instead of dying and taking the bridge's
+        # thinking writes down with it.
+        ( trap '' PIPE; tee "$thinking_log" < "$bridge_fifo" > "$viewer_fifo" 2>/dev/null ) &
         drainer_pid=$!
     fi
 
-    # Status fifo: bridge emits "streaming\n" on first chunk, then
-    # "complete\n"/"error\n"/"interrupted\n" on exit. We open RDWR so
-    # the bridge's append-open doesn't block waiting for a reader.
+    # Status fifo: one event per line (see lib/bridge_wait.zsh for the
+    # set). We open RDWR so the bridge's append-open doesn't block
+    # waiting for a reader.
     local status_fifo
     status_fifo=$(mktemp -u "$_ZSH_AI_TMPDIR/status_fifo.XXXXXX") || {
         zle -M "zsh-ai: mktemp status fifo failed"
@@ -255,44 +259,20 @@ _zsh_ai_scratch_kick_off() {
     ( "$bridge" "${bridge_args[@]}" 2>"$bridge_err" ) &
     local bridge_pid=$!
 
-    # Spinner + wait loop: animate while bridge runs, until 'streaming'
-    # (first chunk received → launch viewer) OR terminal event (skip
-    # viewer; bridge already done). Spinner frames advance on each
-    # read-timeout iteration.
-    local -a spin_frames=("⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏")
-    local spin_i=0 line="" got_streaming=0
-    local spin_msg="${_zsh_ai_scratch_mode}: thinking"
-    zle -M "${spin_frames[1]} $spin_msg…"
-    zle -R 2>/dev/null
-    while :; do
-        # 100ms timeout → spinner tick rate. read returns 0 on line,
-        # non-zero on timeout / EOF.
-        if IFS= read -t 0.1 -u $sfd line 2>/dev/null; then
-            case "$line" in
-                streaming)  got_streaming=1; break ;;
-                complete|error|interrupted) break ;;
-                # ignore other event lines (none today, but be liberal)
-                *) ;;
-            esac
-        fi
-        # Bridge died before any event → skip viewer.
-        if ! kill -0 $bridge_pid 2>/dev/null; then
-            break
-        fi
-        spin_i=$(( (spin_i + 1) % 10 ))
-        zle -M "${spin_frames[spin_i + 1]} $spin_msg…"
-        zle -R 2>/dev/null
-    done
-    zle -M ""
-    zle -R 2>/dev/null
+    # Spinner until we know whether there's thinking to show: `thinking`
+    # → viewer; `content` (answer began with none) → no viewer; `done`
+    # (bridge already finished / failed, e.g. a 503 before any chunk) →
+    # straight to `wait`, so its rc + stderr surface below.
+    _zsh_ai_bridge_await_phase $sfd $bridge_pid zle \
+        "${_zsh_ai_scratch_mode}: thinking"
+    local phase="$REPLY"
+    local fifo_reader_pid=0
+    local viewer_cancelled=0
 
-    # Viewer in foreground — ONLY if bridge actually started streaming.
-    # If it errored / completed instantly with no thinking, skip the
-    # viewer and kill the drainer (otherwise it sits forever blocked on
-    # opening viewer_fifo for write).
-    local viewer_shown=0
-    if (( show_thinking && got_streaming )); then
-        viewer_shown=1
+    # Viewer in foreground. It returns when the user dismisses it, or by
+    # itself at EOF — which a phase-aware bridge sends as soon as the
+    # answer starts (it closes the thinking fifo then).
+    if (( show_thinking )) && [[ "$phase" == thinking ]]; then
         zle -I
         local -a viewer_args theme_cmd
         _zsh_ai_scratch_viewer_args viewer_args
@@ -305,33 +285,34 @@ _zsh_ai_scratch_kick_off() {
             "${viewer_args[@]}" \
             --title "thinking" --subtitle "$_zsh_ai_scratch_mode" \
             </dev/tty >/dev/tty
+        # 130 = ^C in the viewer: cancel. (q / Esc exit 0: just dismiss.)
+        (( $? == 130 )) && viewer_cancelled=1
+        _zsh_ai_viewer_fifo_unwedge "$viewer_fifo" $drainer_pid
+        fifo_reader_pid=$REPLY
+        # The viewer owned the screen; redraw before the spinner below.
+        zle reset-prompt 2>/dev/null
     elif (( drainer_pid > 0 )); then
         # No viewer launching → drainer is stuck on viewer_fifo write
         # open. Kill it so `wait` below doesn't hang the widget.
         kill $drainer_pid 2>/dev/null
     fi
 
-    # If the user dismissed the viewer (q/Esc) before bridge was done,
-    # abort the bridge — otherwise `wait` blocks until the model finishes,
-    # leaving ZLE frozen with nothing on screen. Bridge gets SIGTERM;
-    # bridge_err may end up empty (we treat that as "aborted by user").
-    #
-    # Gate this on the viewer having actually been shown: it's the only
-    # path where a still-running bridge means "user quit early". When we
-    # instead broke on a terminal status event (error/complete without a
-    # prior `streaming` — e.g. a 503 that never yields a chunk), the bridge
-    # is already tearing down (it writes the status line BEFORE its stderr
-    # print + finally-block exit), so a `kill -0` race here would spuriously
-    # read as an abort and swallow the bridge's non-zero rc + stderr. In
-    # that case just `wait` for it and let the rc != 0 branch surface it.
+    # Closing the viewer is NOT cancelling: the answer may still be on
+    # its way, so keep waiting (spinner in the message line). Only ^C —
+    # in the viewer (exit 130) or at the spinner — aborts the bridge;
+    # Esc / q just dismiss.
     local user_aborted=0
-    if (( viewer_shown )) && kill -0 $bridge_pid 2>/dev/null; then
+    if (( viewer_cancelled )) && kill -0 $bridge_pid 2>/dev/null; then
         user_aborted=1
         kill $bridge_pid 2>/dev/null
+    elif [[ "$phase" != done ]]; then
+        _zsh_ai_bridge_await_exit $sfd $bridge_pid zle \
+            "${_zsh_ai_scratch_mode}: answering" || user_aborted=1
     fi
     wait $bridge_pid
     local bridge_rc=$?
     (( drainer_pid > 0 )) && wait $drainer_pid
+    (( fifo_reader_pid > 0 )) && kill $fifo_reader_pid 2>/dev/null
 
     # Cleanup transient fifos; keep the thinking log for relaunch.
     exec {sfd}<&-

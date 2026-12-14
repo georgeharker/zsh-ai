@@ -34,6 +34,8 @@ source "$_ZSH_AI_DIR/lib/llm.zsh"
 # shuck: disable=C003
 source "$_ZSH_AI_DIR/lib/async.zsh"
 # shuck: disable=C003
+source "$_ZSH_AI_DIR/lib/bridge_wait.zsh"
+# shuck: disable=C003
 source "$_ZSH_AI_DIR/lib/scratchpad_display.zsh"
 # shuck: disable=C003
 source "$_ZSH_AI_DIR/lib/scratchpad.zsh"

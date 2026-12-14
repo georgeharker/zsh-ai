@@ -146,10 +146,13 @@ zstyle ':zsh-ai:scratch' question_system_prompt '...'   # question mode
 
 ### Viewer (markdown modal for thinking + answers)
 
-While the bridge is streaming thinking output, the plugin pops up a
-scrollable markdown viewer (built on [Textual](https://textual.textualize.io/)).
-You see the model's reasoning live, then `q` to dismiss it and return
-to the candidate selection (or answer render).
+While the model is thinking, the plugin pops up a scrollable markdown
+viewer (built on [Textual](https://textual.textualize.io/)) with the
+reasoning streaming live. It closes by itself when the answer starts, and
+isn't opened at all when the model answers without thinking (Claude skips
+it on easy questions). Dismissing it early with `q` or `Esc` only hides it:
+the request keeps running behind an "answering…" spinner, where `^C`
+cancels.
 
 ```zsh
 zstyle ':zsh-ai:scratch' viewer_inline   yes        # inline below prompt (default), or `no` = alt-screen
@@ -397,9 +400,11 @@ ask │
 Type a natural-language description, Enter. A spinner runs in the
 message area while the bridge waits for first byte from the model
 (TTFT can be long for reasoning models). On first byte the viewer
-pops up and streams the thinking live. Press `q` to dismiss the
-viewer — the model keeps running in the background, and you go to
-the candidate select:
+pops up and streams the thinking live; it closes itself when the answer
+starts (and never opens if the model doesn't think). Press `q` / `Esc` to
+dismiss it sooner — the model keeps running behind an "answering…"
+spinner (`^C` there cancels), and you go to the candidate select once the
+answer is in:
 
 ```
 ask │ list files modified today

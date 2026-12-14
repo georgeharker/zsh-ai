@@ -7,9 +7,23 @@
 # All other args are ignored.
 #
 # Honours ZSH_AI_TEST_VIEW_DELAY for "user q'd quickly" simulations.
+#   ZSH_AI_TEST_VIEW_LOG         append one line per launch (to assert the
+#                                viewer was / wasn't opened)
+#   ZSH_AI_TEST_VIEW_QUIT_EARLY  exit at once WITHOUT draining the input —
+#                                the user pressing q before the bridge is done
+#   ZSH_AI_TEST_VIEW_RC          exit code for that early quit (130 = ^C,
+#                                which the real viewer uses to mean cancel)
+
+if [ -n "${ZSH_AI_TEST_VIEW_LOG:-}" ]; then
+    printf 'launched\n' >> "$ZSH_AI_TEST_VIEW_LOG"
+fi
 
 if [ -n "${ZSH_AI_TEST_VIEW_DELAY:-}" ]; then
     sleep "$ZSH_AI_TEST_VIEW_DELAY"
+fi
+
+if [ -n "${ZSH_AI_TEST_VIEW_QUIT_EARLY:-}" ]; then
+    exit "${ZSH_AI_TEST_VIEW_RC:-0}"
 fi
 
 # Drain the input (fifo/file) to simulate viewer's EOF-driven exit.

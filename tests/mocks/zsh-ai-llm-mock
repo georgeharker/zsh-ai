@@ -13,6 +13,11 @@
 #                               a failure that arrives before any content chunk
 #                               (e.g. a 503) — the real bridge never signals
 #                               'streaming' in that case.
+#   ZSH_AI_TEST_PHASES        — thinking|content: behave like a phase-aware
+#                               bridge (polyllmkit >= 0.2.6): emit the
+#                               'phases' marker, then 'streaming' and that
+#                               phase event. Unset = the older bridge shape
+#                               ('streaming' only).
 #
 # All args are parsed but only --content / --thinking values are used.
 
@@ -51,8 +56,14 @@ fi
 # Status events: the widget waits on 'streaming' before launching the
 # viewer, then 'complete' on clean exit. Mirror the real bridge's shape
 # so the deferred-launch path works in tests.
+if [ -n "$status_file" ] && [ -n "${ZSH_AI_TEST_PHASES:-}" ]; then
+    printf 'phases\n' >> "$status_file"
+fi
 if [ -n "$status_file" ] && [ -z "${ZSH_AI_TEST_NO_STREAMING:-}" ]; then
     printf 'streaming\n' >> "$status_file"
+    if [ -n "${ZSH_AI_TEST_PHASES:-}" ]; then
+        printf '%s\n' "$ZSH_AI_TEST_PHASES" >> "$status_file"
+    fi
 fi
 
 if [ -n "${ZSH_AI_TEST_DELAY:-}" ]; then
