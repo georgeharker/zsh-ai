@@ -5,7 +5,7 @@
 # file (vs a [project.scripts] entry) keeps it free of the launcher cruft;
 # see bin/zsh-ai-llm for the same pattern.
 
-# Interpreter: $ZSH_AI_PYTHON (from `zstyle ':zsh-ai:*' python`) or the
+# Python: $ZSH_AI_VENV (from `zstyle ':zsh-ai:*' venv`) or the
 # plugin .venv — see lib/pyexec.zsh.
 # shuck: disable=C003   # path resolved at runtime
 source "${0:A:h:h}/lib/pyexec.zsh"

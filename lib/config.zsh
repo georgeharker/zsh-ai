@@ -47,18 +47,17 @@
 # See README for the full set of options (thinking, alt-t toggle,
 # per-mode overrides, FIM templating).
 #
-# Python: by default the bin/* shims run the plugin's own .venv. To use an
-# environment you manage yourself (it needs polyllmkit installed), point
-# `python` at its interpreter or its venv directory:
-#   zstyle ':zsh-ai:*' python ~/.venv           # or ~/.venv/bin/python
-# Read once at plugin source time and exported as $ZSH_AI_PYTHON, since the
+# Python: by default the bin/* shims run the plugin's own .venv. To use a
+# virtualenv you manage yourself (it needs polyllmkit installed), name it:
+#   zstyle ':zsh-ai:*' venv ~/.venv
+# Read once at plugin source time and exported as $ZSH_AI_VENV, since the
 # shims run as child processes (lib/pyexec.zsh). An already-exported
-# ZSH_AI_PYTHON is kept when the zstyle is unset.
-_zsh_ai_export_python() {
-    local py
-    zstyle -s ':zsh-ai:bridge' python py || return 0
-    [[ -n "$py" ]] || return 0
-    export ZSH_AI_PYTHON="${py/#\~/$HOME}"
+# ZSH_AI_VENV is kept when the zstyle is unset.
+_zsh_ai_export_venv() {
+    local venv
+    zstyle -s ':zsh-ai:bridge' venv venv || return 0
+    [[ -n "$venv" ]] || return 0
+    export ZSH_AI_VENV="${venv/#\~/$HOME}"
 }
 
 # Reader: echoes the value, or the supplied default. Use as:

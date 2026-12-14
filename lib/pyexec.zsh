@@ -4,30 +4,30 @@
 # mdrender, zsh-ai-models), which run as separate processes — so the choice
 # travels in the environment, not a zstyle:
 #
-#   $ZSH_AI_PYTHON   an interpreter (…/bin/python) OR a venv directory. The
-#                    plugin exports it from `zstyle ':zsh-ai:*' python` at
-#                    source time (see zsh-ai.plugin.zsh); set it directly to
-#                    use the shims outside a configured shell.
-#   (unset)          the plugin's own .venv (built by `uv sync`).
+#   $ZSH_AI_VENV   a virtualenv directory; its bin/python is used. The plugin
+#                  exports it from `zstyle ':zsh-ai:*' venv` at source time
+#                  (see zsh-ai.plugin.zsh); set it directly to use the shims
+#                  outside a configured shell.
+#   (unset)        the plugin's own .venv (built by `uv sync`).
 #
 # The plugin's own `zsh_ai` package (src/) is put on PYTHONPATH so an external
-# interpreter needs only polyllmkit installed, not this repo.
+# venv needs only polyllmkit installed, not this repo.
 
 # $1 = plugin root, $2 = module, $3.. = module args. Never returns.
 _zsh_ai_pyexec() {
     local root="$1" module="$2"
     shift 2
-    local py="${ZSH_AI_PYTHON:-$root/.venv/bin/python}"
-    py="${py/#\~/$HOME}"                # allow a literal ~ (e.g. quoted in a zstyle)
-    [[ -d "$py" ]] && py="$py/bin/python"
-    if [[ ! -x "$py" ]]; then
-        if [[ -n "${ZSH_AI_PYTHON:-}" ]]; then
-            print -ru2 -- "zsh-ai: ZSH_AI_PYTHON=$ZSH_AI_PYTHON is not a python interpreter or venv"
-        else
-            print -ru2 -- "zsh-ai: no venv at $root/.venv — run \`uv sync\` there, or set zstyle ':zsh-ai:*' python"
+    local venv="$root/.venv"
+    if [[ -n "${ZSH_AI_VENV:-}" ]]; then
+        venv="${ZSH_AI_VENV/#\~/$HOME}"   # allow a literal ~
+        if [[ ! -d "$venv" || ! -x "$venv/bin/python" ]]; then
+            print -ru2 -- "zsh-ai: ZSH_AI_VENV=$ZSH_AI_VENV is not a virtualenv (no bin/python)"
+            exit 127
         fi
+    elif [[ ! -x "$venv/bin/python" ]]; then
+        print -ru2 -- "zsh-ai: no venv at $venv — run \`uv sync\` there, or set zstyle ':zsh-ai:*' venv"
         exit 127
     fi
     export PYTHONPATH="$root/src${PYTHONPATH:+:$PYTHONPATH}"
-    exec "$py" -m "$module" "$@"
+    exec "$venv/bin/python" -m "$module" "$@"
 }

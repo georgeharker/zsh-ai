@@ -8,7 +8,7 @@
 #
 # Setup: `uv sync` in the plugin directory.
 
-# Interpreter: $ZSH_AI_PYTHON (from `zstyle ':zsh-ai:*' python`) or the
+# Python: $ZSH_AI_VENV (from `zstyle ':zsh-ai:*' venv`) or the
 # plugin .venv — see lib/pyexec.zsh.
 # shuck: disable=C003   # path resolved at runtime
 source "${0:A:h:h}/lib/pyexec.zsh"

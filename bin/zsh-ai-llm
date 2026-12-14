@@ -1,7 +1,7 @@
 #!/usr/bin/env zsh
 # bin/zsh-ai-llm — entry-point for the zsh-ai LLM bridge.
 #
-# Execs python (ZSH_AI_PYTHON or the plugin .venv) with `-m llmkit.bridge` — the streaming bridge from
+# Execs python (ZSH_AI_VENV or the plugin .venv) with `-m llmkit.bridge` — the streaming bridge from
 # the `polyllmkit` dist (imports as `llmkit`), installed into .venv by `uv
 # sync`; external/llmkit is only a reading/dev copy. Owning this
 # file (rather than letting [project.scripts] generate one) keeps the
@@ -15,7 +15,7 @@
 # Setup: `uv sync` in the plugin directory builds .venv/ with the
 # openai SDK and installs this package editable.
 
-# Interpreter: $ZSH_AI_PYTHON (from `zstyle ':zsh-ai:*' python`) or the
+# Python: $ZSH_AI_VENV (from `zstyle ':zsh-ai:*' venv`) or the
 # plugin .venv — see lib/pyexec.zsh.
 # shuck: disable=C003   # path resolved at runtime
 source "${0:A:h:h}/lib/pyexec.zsh"

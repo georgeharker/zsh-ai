@@ -52,19 +52,21 @@ dance, no venv activation. If you cloned without submodules, run the
 source /path/to/zsh-ai/zsh-ai.plugin.zsh
 ```
 
-**Using your own Python environment instead.** If you'd rather manage the
-environment yourself (a shared `~/.venv`, say), install `polyllmkit` into it
-and point the plugin at it, before sourcing; `uv sync` in the plugin is then
-unnecessary:
+**Using your own virtualenv instead.** If you'd rather manage the
+environment yourself (a shared `~/.venv`, say), install the plugin's
+dependencies into it and point the plugin at it, before sourcing; `uv sync`
+in the plugin is then unnecessary:
 
 ```zsh
-pip install 'polyllmkit[bridge,md,claude,anthropic,google]'   # into that env
-zstyle ':zsh-ai:*' python ~/.venv        # a venv dir, or its bin/python
+uv pip install --python ~/.venv -r /path/to/zsh-ai/pyproject.toml
+zstyle ':zsh-ai:*' venv ~/.venv          # the virtualenv directory
 ```
 
-The plugin exports this as `$ZSH_AI_PYTHON`, which the `bin/` shims read
-(set that variable directly to use the shims outside a configured shell).
-Unset, they run the plugin's own `.venv/bin/python`.
+Re-run that `uv pip install` after updating the plugin: it only installs or
+upgrades what falls below the plugin's declared floors. The plugin exports
+the zstyle as `$ZSH_AI_VENV`, which the `bin/` shims read (set that variable
+directly to use the shims outside a configured shell). Unset, they run the
+plugin's own `.venv`.
 
 Optional, for the one-shot CLI launcher:
 
