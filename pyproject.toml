@@ -57,3 +57,9 @@ dev = [
     "python-lsp-ruff>=2.2",
     "pylsp-mypy>=0.6",
 ]
+# Formatter settings pinned in-tree so editor / agent format-on-save hooks
+# (which fall back to their own defaults when a project has none) produce the
+# house style: 4-space indent, ruff's default 88-column lines.
+[tool.ruff]
+line-length = 88
+indent-width = 4
